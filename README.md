@@ -60,3 +60,17 @@ docker run --rm mm-sae:test
 ```
 
 The historical command-line interface, experimental scripts and earlier configuration files are preserved on the [archive branch](https://github.com/JiH00nKw0n/mm-sae/tree/archive/pre-rewrite-2026-11-07). Data, cached embeddings and checkpoints live outside version control.
+
+### Activation regression mappings
+
+**활성값 크기 회귀** (`activation_magnitude_regression`) predicts centered native activation amplitudes.
+**활성화 여부 회귀** (`activation_presence_regression`) predicts centered binary indicators of positive native activations.
+Both fit ridge least squares on paired training examples, with standardized input coordinates and ridge strength equal to their mean variance (including inactive coordinates).
+
+```sh
+mm-sae fit-mapping configs/coco_val2017_uncapped.yaml --sae /checkpoints/cc3m/models --mapping configs/mapping/activation_presence_regression_symmetric.yaml
+```
+
+Each target has recipes for `image_to_text`, `text_to_image`, and `symmetric` under `configs/mapping/`. One-way regression uses one coordinate per target feature. The target modality uses a diagonal readout calibrated to the target units. Symmetric regression independently fits both directions, then concatenates the image-indexed and text-indexed blocks in that order on both sides. The resulting width is the sum of the native widths, independent of the projection rank used by CCA or PLS-SVD.
+
+Omit `positive_energy` for the unpruned fit. Set it to e.g. `0.9` in the mapping YAML to keep the smallest descending prefix of positive coefficients reaching 90% of each column's positive squared mass. Evaluation reads the saved mapping through the existing `evaluate --fit` workflow.

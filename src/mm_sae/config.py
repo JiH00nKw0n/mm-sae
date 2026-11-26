@@ -43,7 +43,16 @@ class Training(Settings):
 
 class Mapping(Settings):
     method: Literal[
-        "hungarian", "pls", "cca", "sparse_pls", "sparse_cca", "shared_identity", "sinkhorn", "procrustes"
+        "hungarian",
+        "pls",
+        "cca",
+        "sparse_pls",
+        "sparse_cca",
+        "shared_identity",
+        "sinkhorn",
+        "procrustes",
+        "activation_magnitude_regression",
+        "activation_presence_regression",
     ] = "cca"
     rank: int = Field(256, ge=1)
     ridge: float = Field(1.0, ge=0)
@@ -56,6 +65,18 @@ class Mapping(Settings):
     tolerance: float = Field(1e-6, gt=0)
     score_pairs: int = Field(200000, ge=2)
     seed: int = 0
+
+    direction: Literal["image_to_text", "text_to_image", "symmetric"] = "image_to_text"
+    positive_energy: float | None = Field(None, gt=0, le=1)
+
+    @model_validator(mode="after")
+    def check_regression(self):
+        if self.method in ("activation_magnitude_regression", "activation_presence_regression"):
+            if self.rotation != "none" or self.prune is not None:
+                raise ValueError("Activation regressions support positive_energy pruning only")
+        elif self.direction != "image_to_text" or self.positive_energy is not None:
+            raise ValueError("direction and positive_energy are activation regression options")
+        return self
 
 
 class RegionSelection(Settings):

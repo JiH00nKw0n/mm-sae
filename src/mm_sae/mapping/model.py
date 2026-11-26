@@ -1,6 +1,7 @@
 """Fit and serialize a coordinate-preserving cross-modal mapping."""
 
 import numpy as np
+from .activation_regression import fit_regression
 from .direct import fit_in_image_coordinates, matched_features
 from mm_sae.data.paired import ChunkedMatrix
 from .projection import fit_common_projection
@@ -24,6 +25,8 @@ def prune(weights, k):
 
 
 def fit(stats, cfg, cache, saes, batch):
+    if cfg.method in ("activation_magnitude_regression", "activation_presence_regression"):
+        return fit_regression(stats, cfg)
     if cfg.feature_scope == "all_coordinates":
         if cfg.method not in ("hungarian", "procrustes", "sinkhorn"):
             raise ValueError("Only direct coordinate mappings support all_coordinates")

@@ -105,7 +105,8 @@ def run(cfg, stage, pretrained=None, weights_dir=None):
         out.mkdir(parents=True, exist_ok=True)
         weights = out / "mapping.npz"
         if stage in ("fit-mapping", "run") and not (out / "fit.json").exists():
-            statfile = cfg.output / "statistics" / (stats_id + ".npz")
+            events = cfg.mapping.method == "activation_presence_regression"
+            statfile = cfg.output / "statistics" / (stats_id + ("-events.npz" if events else ".npz"))
             uncut_id = digest([stats_id, cfg.mapping.model_dump() | {"prune": None}])
             uncut = out.parent / uncut_id
             if (
@@ -130,7 +131,7 @@ def run(cfg, stage, pretrained=None, weights_dir=None):
                 arrays, meta = {"shared_width": np.array(width)}, {"method": "native_shared_coordinates"}
             else:
                 if not statfile.exists():
-                    stats = fit_moments(cfg.paired_cache, saes, cfg.encoder.batch_size)
+                    stats = fit_moments(cfg.paired_cache, saes, cfg.encoder.batch_size, events=events)
                     save_arrays(statfile, stats)
                 with np.load(statfile) as stats:
                     arrays, meta = fit(stats, cfg.mapping, cfg.paired_cache, saes, cfg.encoder.batch_size)
